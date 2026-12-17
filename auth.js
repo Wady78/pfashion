@@ -110,6 +110,7 @@ signupForm.addEventListener('submit', async (e) => {
    5. LOG-IN HANDLER
    ------------------------------------------------------------ */
 loginForm.addEventListener('submit', async (e) => {
+    
   e.preventDefault();
   clearMessage();
 
@@ -130,6 +131,14 @@ loginForm.addEventListener('submit', async (e) => {
   setTimeout(() => {
     window.location.href = 'index.html';
   }, 900);
+});
+[document.getElementById('loginEmail'), document.getElementById('loginPassword')].forEach((input) => {
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      loginForm.requestSubmit();
+    }
+  });
 });
 
 /* ------------------------------------------------------------

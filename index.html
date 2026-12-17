@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pfashion — Boutique Fashion</title>
-  <meta name="description" content="pfashion — chic, modern boutique fashion. Shop curated outfits with GCash, Card, or Cash." />
+  <title>PFashion Passion Unlimited</title>
+  <meta name="description" content="PFashion Passion Unlimited — chic, modern boutique fashion. Shop curated outfits with GCash, Card, or Cash." />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,7 +22,10 @@
        ============================================================ -->
   <header class="navbar">
     <div class="container navbar__inner">
-      <a href="index.html" class="logo">pfashion</a>
+      <a href="index.html" class="logo">
+        <img src="images/logoP.png" alt="pFashion Passion Unlimited logo" />
+        <span>pFashion Passion Unlimited</span>
+      </a>
 
       <nav>
         <ul class="nav-links">
@@ -33,10 +36,10 @@
       </nav>
 
       <!-- Dynamic auth state rendered by app.js -->
-     <div style="display:flex; align-items:center; gap:0.75rem;">
-  <button class="theme-toggle" type="button" aria-label="Toggle theme">🌙</button>
-  <div class="nav-auth" id="navAuth"></div>
-</div>
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <button class="theme-toggle" type="button" aria-label="Toggle theme">🌙</button>
+        <div class="nav-auth" id="navAuth"></div>
+      </div>
     </div>
   </header>
 
@@ -53,11 +56,10 @@
             <span class="gradient-text">curated for you.</span>
           </h1>
           <p class="hero__intro">
-            pfashion brings you a handpicked collection of chic, modern pieces
+            pFashion Passion Unlimited brings you a handpicked collection of chic, modern pieces
             designed to make every day feel a little more special. Discover
             your new favorite outfit — delivered right to your door.
           </p>
-
           <div class="hero__cta">
             <a href="#catalog" class="btn btn--primary">Browse Collection</a>
             <a href="signup.html" class="btn btn--ghost">Create Account</a>
@@ -71,23 +73,23 @@
       </div>
     </section>
 
-   <!-- ============================================================
-     OUR STORY
-     ============================================================ -->
-<section id="story" class="section container">
-  <div class="section__header">
-    <h2 class="section__title">Our Story</h2>
-    <p class="section__subtitle">The creator &amp; heart behind pfashion</p>
-  </div>
-  <div class="story-card">
-    <div class="story-card__photo" aria-label="Owner photo placeholder">[Owner / Boutique Photo]</div>
-    <div class="story-card__body">
-      <h3>Curated by Pilar Catarata Martin</h3>
-      <p>pfashion brings Pilar Catarata Martin's content and style sensibility into an easy-to-browse boutique—handpicking wearable pieces with simple sizing, clear pricing in ₱, and flexible checkout via GCash, Card, or Cash.</p>
-      <p>Every piece is chosen to feel effortless, welcoming, and easy to shop—whether you're discovering her content for the first time or picking up a favorite look.</p>
-    </div>
-  </div>
-</section>
+    <!-- ============================================================
+         OUR STORY
+         ============================================================ -->
+    <section id="story" class="section container">
+      <div class="section__header">
+        <h2 class="section__title">Our Story</h2>
+        <p class="section__subtitle">The creator &amp; heart behind pFashion Passion Unlimited</p>
+      </div>
+      <div class="story-card">
+        <div class="story-card__photo" aria-label="Owner photo placeholder">[Owner / Boutique Photo]</div>
+        <div class="story-card__body">
+          <h3>Curated by Pilar Catarata Martin</h3>
+          <p>pFashion Passion Unlimited brings Pilar Catarata Martin's content and style sensibility into an easy-to-browse boutique—handpicking wearable pieces with simple sizing, clear pricing in ₱, and flexible checkout via GCash, Card, or Cash.</p>
+          <p>Every piece is chosen to feel effortless, welcoming, and easy to shop—whether you're discovering her content for the first time or picking up a favorite look.</p>
+        </div>
+      </div>
+    </section>
 
     <!-- ============================================================
          FEATURED PRODUCT CATALOG
@@ -99,17 +101,17 @@
           Handpicked pieces, ready to ship
         </p>
       </div>
-<div class="catalog-search">
-  <label for="productSearch" class="sr-only">Search products</label>
-  <input
-    type="search"
-    id="productSearch"
-    class="catalog-search__input"
-    placeholder="Search outfits (e.g. dress, blouse, skirt, cardigan)..."
-    aria-label="Search products"
-  />
-  <button type="button" id="clearSearchBtn" class="btn btn--ghost btn--sm hidden">Clear</button>
-</div>
+      <div class="catalog-search">
+        <label for="productSearch" class="sr-only">Search products</label>
+        <input
+          type="search"
+          id="productSearch"
+          class="catalog-search__input"
+          placeholder="Search outfits (e.g. dress, blouse, skirt, cardigan)..."
+          aria-label="Search products"
+        />
+        <button type="button" id="clearSearchBtn" class="btn btn--ghost btn--sm hidden">Clear</button>
+      </div>
       <!-- Product cards rendered by app.js -->
       <div class="product-grid" id="productGrid"></div>
     </section>
@@ -142,9 +144,12 @@
        ============================================================ -->
   <footer class="footer">
     <div class="container">
-      <p class="gradient-text" style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; margin-bottom: 0.5rem;">
-        pfashion
-      </p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:0.5rem;margin-bottom:0.5rem;">
+        <img src="images/logoP.png" alt="pFashion Passion Unlimited logo" style="height:32px;width:32px;border-radius:6px;object-fit:cover;" />
+        <span class="gradient-text" style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem;">
+          pFashion Passion Unlimited
+        </span>
+      </div>
       <p>Chic boutique fashion, curated for you.</p>
     </div>
   </footer>

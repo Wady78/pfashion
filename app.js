@@ -1,5 +1,5 @@
 /* ============================================================
-   pfashion — Shared App Logic (ES6 Modules)
+   pFashion Passion Unlimited — Shared App Logic (ES6 Modules)
    Handles: theme, auth state, navbar, products, cart, checkout, orders
    ============================================================ */
 import { supabase } from './supabase-config.js';
@@ -98,6 +98,7 @@ function addToCart(product, size, qtyToAdd = 1) {
       size,
       quantity: qtyToAdd,
       photoLabel: product.photoLabel || '[Product Photo]',
+      image_url: product.image_url || null,
     });
   }
   saveCart(cart);
@@ -112,6 +113,7 @@ const FALLBACK_PRODUCTS = [
     description: 'Flowy midi wrap dress in soft lavender crepe.',
     price: 1899,
     photoLabel: '[Product Photo #1]',
+    image_url: null,
     sizes: ['S', 'M', 'L'],
   },
   {
@@ -119,6 +121,7 @@ const FALLBACK_PRODUCTS = [
     description: 'Lustrous satin blouse with a relaxed drape.',
     price: 1299,
     photoLabel: '[Product Photo #2]',
+    image_url: null,
     sizes: ['S', 'M', 'L'],
   },
   {
@@ -126,6 +129,7 @@ const FALLBACK_PRODUCTS = [
     description: 'High-waist pleated midi skirt in deep plum.',
     price: 1499,
     photoLabel: '[Product Photo #3]',
+    image_url: null,
     sizes: ['S', 'M', 'L'],
   },
   {
@@ -133,6 +137,7 @@ const FALLBACK_PRODUCTS = [
     description: 'Cozy cropped cardigan in blush pink knit.',
     price: 1099,
     photoLabel: '[Product Photo #4]',
+    image_url: null,
     sizes: ['S', 'M', 'L'],
   },
 ];
@@ -202,7 +207,7 @@ export async function renderNavbarAuth() {
    4. ESCAPE HTML & CURRENCY FORMATTER
    ------------------------------------------------------------ */
 function escapeHtml(str) {
-  return String(str)
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -216,6 +221,13 @@ function formatPeso(amount) {
     currency: 'PHP',
     minimumFractionDigits: 0,
   });
+}
+
+function renderPhotoContent(product, altText = 'Product photo') {
+  if (product.image_url) {
+    return `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(altText)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`;
+  }
+  return escapeHtml(product.photoLabel || '[Product Photo]');
 }
 
 /* ------------------------------------------------------------
@@ -232,7 +244,7 @@ async function fetchProductsFromDb() {
   return data.map((item, i) => ({
     ...item,
     price: Number(item.price),
-    photoLabel: item.image_url ? item.image_url : `[Product Photo #${i + 1}]`,
+    photoLabel: `[Product Photo #${i + 1}]`,
     sizes: ['S', 'M', 'L'],
   }));
 }
@@ -248,7 +260,7 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
 
       return `
         <article class="product-card" data-product-index="${idx}">
-          <div class="product-card__photo">${escapeHtml(p.photoLabel || '[Product Photo]')}</div>
+          <div class="product-card__photo">${renderPhotoContent(p, p.name)}</div>
           <h3 class="product-card__title">${escapeHtml(p.name)}</h3>
           <p class="product-card__desc">${escapeHtml(p.description)}</p>
           <p class="product-card__price">${price}</p>
@@ -280,6 +292,7 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
       const card = btn.closest('.product-card');
       const idx = Number(card.dataset.productIndex);
       const product = products[idx];
+      if (!product) return;
       const activeSize = card.querySelector('.size-btn.active')?.dataset.size || 'M';
       addToCart(product, activeSize, 1);
       const prevText = btn.textContent;
@@ -295,6 +308,7 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
       const card = btn.closest('.product-card');
       const idx = Number(card.dataset.productIndex);
       const product = products[idx];
+      if (!product) return;
       const activeSize = card.querySelector('.size-btn.active')?.dataset.size || 'M';
       await handleOrderClick(product, activeSize);
     });
@@ -470,7 +484,7 @@ async function submitCartOrder(profile) {
       <h3>Thank you for your order!</h3>
       <p>We received ${rows.length} item line(s) and will process them shortly.</p>
       <div class="confirmation__summary">
-        <div><span>Items</span><strong>${getCartCount(cart) || rows.reduce((s, x) => s + x.quantity, 0)} pcs</strong></div>
+        <div><span>Items</span><strong>${rows.reduce((s, x) => s + x.quantity, 0)} pcs</strong></div>
         <div><span>Payment</span><strong>${escapeHtml(paymentMethod)}</strong></div>
         <div><span>Total</span><strong>${formatPeso(total)}</strong></div>
         <div><span>Deliver to</span><strong>${escapeHtml(address)}</strong></div>
@@ -534,7 +548,7 @@ function openCheckoutModal(product, size, profile) {
       <button class="modal__close" id="closeCheckout" aria-label="Close">&times;</button>
     </div>
     <div class="modal__item">
-      <div class="modal__item-photo">${escapeHtml(product.photoLabel || '[Photo]')}</div>
+      <div class="modal__item-photo">${renderPhotoContent(product, product.name)}</div>
       <div class="modal__item-info">
         <h4>${escapeHtml(product.name)}</h4>
         <p>Size: ${escapeHtml(size)}</p>
@@ -696,37 +710,38 @@ async function openMyOrdersModal() {
    11. BOOTSTRAP
    ------------------------------------------------------------ */
 document.addEventListener('DOMContentLoaded', async () => {
-    let loadedProducts = FALLBACK_PRODUCTS;
   initThemeToggle();
   await renderNavbarAuth();
+
   if (document.getElementById('productGrid')) {
-    const products = await fetchProductsFromDb();
-    renderProducts(products);
+    const loadedProducts = await fetchProductsFromDb();
+    renderProducts(loadedProducts);
+
     const searchInput = document.getElementById('productSearch');
-const clearBtn = document.getElementById('clearSearchBtn');
+    const clearBtn = document.getElementById('clearSearchBtn');
 
-if (searchInput) {
-  const applyFilter = () => {
-    const query = searchInput.value.trim().toLowerCase();
-    clearBtn?.classList.toggle('hidden', !query);
-    if (!query) {
-      renderProducts(loadedProducts);
-      return;
+    if (searchInput) {
+      const applyFilter = () => {
+        const query = searchInput.value.trim().toLowerCase();
+        clearBtn?.classList.toggle('hidden', !query);
+        if (!query) {
+          renderProducts(loadedProducts);
+          return;
+        }
+        const filtered = loadedProducts.filter(
+          (p) =>
+            String(p.name || '').toLowerCase().includes(query) ||
+            String(p.description || '').toLowerCase().includes(query)
+        );
+        renderProducts(filtered);
+      };
+
+      searchInput.addEventListener('input', applyFilter);
+      clearBtn?.addEventListener('click', () => {
+        searchInput.value = '';
+        applyFilter();
+        searchInput.focus();
+      });
     }
-    const filtered = loadedProducts.filter(
-      (p) =>
-        String(p.name || '').toLowerCase().includes(query) ||
-        String(p.description || '').toLowerCase().includes(query)
-    );
-    renderProducts(filtered);
-  };
-
-  searchInput.addEventListener('input', applyFilter);
-  clearBtn?.addEventListener('click', () => {
-    searchInput.value = '';
-    applyFilter();
-    searchInput.focus();
-  });
-}
   }
 });
