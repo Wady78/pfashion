@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pfashion — Boutique Fashion</title>
+  <meta name="description" content="pfashion — chic, modern boutique fashion. Shop curated outfits with GCash, Card, or Cash." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ============================================================
+       NAVBAR (sticky glassmorphic)
+       ============================================================ -->
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="logo">pfashion</a>
+
+      <nav>
+        <ul class="nav-links">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#story">Our Story</a></li>
+          <li><a href="#catalog">Catalog</a></li>
+        </ul>
+      </nav>
+
+      <!-- Dynamic auth state rendered by app.js -->
+     <div style="display:flex; align-items:center; gap:0.75rem;">
+  <button class="theme-toggle" type="button" aria-label="Toggle theme">🌙</button>
+  <div class="nav-auth" id="navAuth"></div>
+</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================================================
+         HERO SECTION
+         ============================================================ -->
+    <section id="home" class="container">
+      <div class="hero">
+        <div class="hero__content">
+          <p class="hero__eyebrow">Boutique Fashion · Philippines</p>
+          <h1 class="hero__title">
+            Effortless style,<br />
+            <span class="gradient-text">curated for you.</span>
+          </h1>
+          <p class="hero__intro">
+            pfashion brings you a handpicked collection of chic, modern pieces
+            designed to make every day feel a little more special. Discover
+            your new favorite outfit — delivered right to your door.
+          </p>
+
+          <div class="hero__cta">
+            <a href="#catalog" class="btn btn--primary">Browse Collection</a>
+            <a href="signup.html" class="btn btn--ghost">Create Account</a>
+          </div>
+        </div>
+
+        <!-- Hero Visual Placeholder -->
+        <div class="hero__visual" aria-label="Hero outfit photo placeholder">
+          [Hero Outfit Photo]
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         OUR STORY
+         ============================================================ -->
+    <section id="story" class="section container">
+      <div class="section__header">
+        <h2 class="section__title">Our Story</h2>
+        <p class="section__subtitle">The heart behind pfashion</p>
+      </div>
+
+      <div class="story-card">
+        <div class="story-card__photo" aria-label="Owner photo placeholder">
+          [Owner / Boutique Photo]
+        </div>
+
+        <div class="story-card__body">
+          <h3>Fashion with a personal touch</h3>
+          <p>
+            pfashion was born from a simple idea: that great style should feel
+            personal, accessible, and joyful. What started as a small passion
+            project has grown into a curated boutique for women who love
+            timeless silhouettes with a modern twist.
+          </p>
+          <p>
+            Every piece in our collection is hand-selected for quality, comfort,
+            and that unmistakable pfashion charm. We're so glad you're here.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         FEATURED PRODUCT CATALOG
+         ============================================================ -->
+    <section id="catalog" class="section container">
+      <div class="section__header">
+        <h2 class="section__title">Featured Collection</h2>
+        <p class="section__subtitle">
+          Handpicked pieces, ready to ship
+        </p>
+      </div>
+
+      <!-- Product cards rendered by app.js -->
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+
+    <!-- ============================================================
+         ACCEPTED PAYMENT METHODS BAR
+         ============================================================ -->
+    <section class="section container">
+      <div class="section__header">
+        <h2 class="section__title">Accepted Payment Methods</h2>
+        <p class="section__subtitle">Flexible ways to pay</p>
+      </div>
+
+      <div class="payment-bar">
+        <div class="payment-badge">
+          <span class="payment-badge__dot"></span> GCash
+        </div>
+        <div class="payment-badge">
+          <span class="payment-badge__dot"></span> Credit / Debit Card
+        </div>
+        <div class="payment-badge">
+          <span class="payment-badge__dot"></span> Cash (COD / Pick-up)
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer class="footer">
+    <div class="container">
+      <p class="gradient-text" style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; margin-bottom: 0.5rem;">
+        pfashion
+      </p>
+      <p>Chic boutique fashion, curated for you.</p>
+    </div>
+  </footer>
+
+  <!-- App entry point (ES module) -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
