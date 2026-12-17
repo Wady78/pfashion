@@ -71,35 +71,23 @@
       </div>
     </section>
 
-    <!-- ============================================================
-         OUR STORY
-         ============================================================ -->
-    <section id="story" class="section container">
-      <div class="section__header">
-        <h2 class="section__title">Our Story</h2>
-        <p class="section__subtitle">The heart behind pfashion</p>
-      </div>
-
-      <div class="story-card">
-        <div class="story-card__photo" aria-label="Owner photo placeholder">
-          [Owner / Boutique Photo]
-        </div>
-
-        <div class="story-card__body">
-          <h3>Fashion with a personal touch</h3>
-          <p>
-            pfashion was born from a simple idea: that great style should feel
-            personal, accessible, and joyful. What started as a small passion
-            project has grown into a curated boutique for women who love
-            timeless silhouettes with a modern twist.
-          </p>
-          <p>
-            Every piece in our collection is hand-selected for quality, comfort,
-            and that unmistakable pfashion charm. We're so glad you're here.
-          </p>
-        </div>
-      </div>
-    </section>
+   <!-- ============================================================
+     OUR STORY
+     ============================================================ -->
+<section id="story" class="section container">
+  <div class="section__header">
+    <h2 class="section__title">Our Story</h2>
+    <p class="section__subtitle">The creator &amp; heart behind pfashion</p>
+  </div>
+  <div class="story-card">
+    <div class="story-card__photo" aria-label="Owner photo placeholder">[Owner / Boutique Photo]</div>
+    <div class="story-card__body">
+      <h3>Curated by Pilar Catarata Martin</h3>
+      <p>pfashion brings Pilar Catarata Martin's content and style sensibility into an easy-to-browse boutique—handpicking wearable pieces with simple sizing, clear pricing in ₱, and flexible checkout via GCash, Card, or Cash.</p>
+      <p>Every piece is chosen to feel effortless, welcoming, and easy to shop—whether you're discovering her content for the first time or picking up a favorite look.</p>
+    </div>
+  </div>
+</section>
 
     <!-- ============================================================
          FEATURED PRODUCT CATALOG
@@ -111,7 +99,17 @@
           Handpicked pieces, ready to ship
         </p>
       </div>
-
+<div class="catalog-search">
+  <label for="productSearch" class="sr-only">Search products</label>
+  <input
+    type="search"
+    id="productSearch"
+    class="catalog-search__input"
+    placeholder="Search outfits (e.g. dress, blouse, skirt, cardigan)..."
+    aria-label="Search products"
+  />
+  <button type="button" id="clearSearchBtn" class="btn btn--ghost btn--sm hidden">Clear</button>
+</div>
       <!-- Product cards rendered by app.js -->
       <div class="product-grid" id="productGrid"></div>
     </section>

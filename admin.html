@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pfashion — Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="logo">pfashion</a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Storefront</a></li>
+          <li><a href="#add-product">Add Product</a></li>
+          <li><a href="#manage-products">Products</a></li>
+          <li><a href="#recent-orders">Orders</a></li>
+        </ul>
+      </nav>
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <button class="theme-toggle" type="button" aria-label="Toggle theme">🌙</button>
+        <div class="nav-auth" id="navAuth"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:2.5rem 0 4rem;">
+    <div id="adminGuard" class="auth-error hidden"></div>
+
+    <div id="adminPanel" class="hidden">
+      <section id="add-product" class="story-card" style="display:block;margin-bottom:2rem;">
+        <h2 class="section__title" style="text-align:left;margin-bottom:0.5rem;">Add New Product</h2>
+        <p class="section__subtitle" style="margin-bottom:1.5rem;">Publish items directly to Supabase <code>public.products</code>.</p>
+        <div id="adminMsg"></div>
+        <form id="addProductForm">
+          <div class="field">
+            <label for="prodName">Product Name</label>
+            <input type="text" id="prodName" placeholder="e.g. Velvet Midi Dress" required />
+          </div>
+          <div class="field">
+            <label for="prodDesc">Description</label>
+            <textarea id="prodDesc" rows="2" placeholder="Short fabric and fit description" required></textarea>
+          </div>
+          <div class="field">
+            <label for="prodPrice">Price (₱)</label>
+            <input type="number" id="prodPrice" min="1" step="0.01" placeholder="1499" required />
+          </div>
+          <div class="field">
+            <label for="prodImage">Image URL (optional)</label>
+            <input type="url" id="prodImage" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+              <input type="checkbox" id="prodInStock" checked style="width:auto;" />
+              <span>In Stock</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn--primary">Add Product</button>
+        </form>
+      </section>
+
+      <section id="manage-products" class="story-card" style="display:block;margin-bottom:2rem;">
+        <h2 class="section__title" style="text-align:left;margin-bottom:1rem;">Catalog Products</h2>
+        <div id="adminProductsList">Loading products...</div>
+      </section>
+
+      <section id="recent-orders" class="story-card" style="display:block;">
+        <h2 class="section__title" style="text-align:left;margin-bottom:1rem;">Customer Orders</h2>
+        <div id="adminOrdersList">Loading orders...</div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

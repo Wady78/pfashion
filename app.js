@@ -1,14 +1,14 @@
 /* ============================================================
    pfashion — Shared App Logic (ES6 Modules)
-   Handles: theme toggle, auth state, navbar, products, checkout, orders
+   Handles: theme, auth state, navbar, products, cart, checkout, orders
    ============================================================ */
-
 import { supabase } from './supabase-config.js';
 
 /* ------------------------------------------------------------
    0. THEME (light / dark) — persisted in localStorage
    ------------------------------------------------------------ */
 const THEME_KEY = 'pfashion-theme';
+const CART_KEY = 'pfashion-cart';
 
 export function applyTheme(theme) {
   if (theme === 'dark') {
@@ -57,6 +57,55 @@ export function initThemeToggle() {
 initThemeToggle();
 document.addEventListener('DOMContentLoaded', initThemeToggle);
 
+/* ------------------------------------------------------------
+   0b. CART HELPERS (persisted in localStorage)
+   ------------------------------------------------------------ */
+export function getCart() {
+  try {
+    const raw = localStorage.getItem(CART_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart(cart) {
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  updateCartBadge();
+}
+
+function getCartCount(cart = getCart()) {
+  return cart.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+}
+
+function updateCartBadge() {
+  const count = getCartCount();
+  document.querySelectorAll('.cart-count-label').forEach((el) => {
+    el.textContent = `Cart (${count})`;
+  });
+}
+
+function addToCart(product, size, qtyToAdd = 1) {
+  const cart = getCart();
+  const idx = cart.findIndex((item) => item.name === product.name && item.size === size);
+  if (idx >= 0) {
+    cart[idx].quantity = Math.min(10, (Number(cart[idx].quantity) || 1) + qtyToAdd);
+  } else {
+    cart.push({
+      name: product.name,
+      price: Number(product.price),
+      size,
+      quantity: qtyToAdd,
+      photoLabel: product.photoLabel || '[Product Photo]',
+    });
+  }
+  saveCart(cart);
+}
+
+/* ------------------------------------------------------------
+   1. PRODUCT DATA (fallback when products table is empty)
+   ------------------------------------------------------------ */
 const FALLBACK_PRODUCTS = [
   {
     name: 'Lavender Wrap Dress',
@@ -88,6 +137,9 @@ const FALLBACK_PRODUCTS = [
   },
 ];
 
+/* ------------------------------------------------------------
+   2. AUTH STATE HELPERS
+   ------------------------------------------------------------ */
 export async function getCurrentUser() {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data?.user) return null;
@@ -109,33 +161,46 @@ export async function logout() {
   window.location.href = 'index.html';
 }
 
+/* ------------------------------------------------------------
+   3. NAVBAR AUTH STATE + CART BUTTON
+   ------------------------------------------------------------ */
 export async function renderNavbarAuth() {
   const navAuth = document.getElementById('navAuth');
   if (!navAuth) return;
 
+  const count = getCartCount();
   const user = await getCurrentUser();
 
   if (!user) {
     navAuth.innerHTML = `
+      <button type="button" id="openCartBtn" class="btn btn--ghost btn--sm cart-count-label">Cart (${count})</button>
       <a href="signup.html" class="btn btn--primary btn--sm">Sign Up / Login</a>
     `;
+    document.getElementById('openCartBtn').addEventListener('click', openCartModal);
     return;
   }
 
   const profile = await getProfile(user.id);
-  const firstName = (profile?.full_name || user.email || 'Customer')
-    .split(' ')[0];
+  const rawName = (profile?.full_name || user.user_metadata?.full_name || '').trim();
+  const displayName = rawName
+    ? rawName.replace(/^[^,]+,\s*/, '').split(/\s+/)[0]
+    : 'Customer';
 
   navAuth.innerHTML = `
-    <span class="nav-auth__greeting">Hi, ${escapeHtml(firstName)}</span>
-    <button id="myOrdersBtn" class="btn btn--ghost btn--sm">My Orders</button>
-    <button id="logoutBtn" class="btn btn--ghost btn--sm">Logout</button>
+    <span class="nav-auth__greeting">Hi, ${escapeHtml(displayName)}</span>
+    <button type="button" id="openCartBtn" class="btn btn--ghost btn--sm cart-count-label">Cart (${count})</button>
+    <button type="button" id="myOrdersBtn" class="btn btn--ghost btn--sm">My Orders</button>
+    <button type="button" id="logoutBtn" class="btn btn--ghost btn--sm">Logout</button>
   `;
 
+  document.getElementById('openCartBtn').addEventListener('click', openCartModal);
   document.getElementById('logoutBtn').addEventListener('click', logout);
   document.getElementById('myOrdersBtn').addEventListener('click', openMyOrdersModal);
 }
 
+/* ------------------------------------------------------------
+   4. ESCAPE HTML & CURRENCY FORMATTER
+   ------------------------------------------------------------ */
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -145,6 +210,33 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+function formatPeso(amount) {
+  return Number(amount).toLocaleString('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+    minimumFractionDigits: 0,
+  });
+}
+
+/* ------------------------------------------------------------
+   5. PRODUCT CATALOG RENDERING
+   ------------------------------------------------------------ */
+async function fetchProductsFromDb() {
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, name, description, price, image_url')
+    .order('id', { ascending: true });
+
+  if (error || !data || data.length === 0) return FALLBACK_PRODUCTS;
+
+  return data.map((item, i) => ({
+    ...item,
+    price: Number(item.price),
+    photoLabel: item.image_url ? item.image_url : `[Product Photo #${i + 1}]`,
+    sizes: ['S', 'M', 'L'],
+  }));
+}
+
 export function renderProducts(products = FALLBACK_PRODUCTS) {
   const grid = document.getElementById('productGrid');
   if (!grid) return;
@@ -152,11 +244,7 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
   grid.innerHTML = products
     .map((p, idx) => {
       const sizes = p.sizes || ['S', 'M', 'L'];
-      const price = Number(p.price).toLocaleString('en-PH', {
-        style: 'currency',
-        currency: 'PHP',
-        minimumFractionDigits: 0,
-      });
+      const price = formatPeso(p.price);
 
       return `
         <article class="product-card" data-product-index="${idx}">
@@ -164,19 +252,13 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
           <h3 class="product-card__title">${escapeHtml(p.name)}</h3>
           <p class="product-card__desc">${escapeHtml(p.description)}</p>
           <p class="product-card__price">${price}</p>
-
           <div class="size-selector" data-size-group>
             ${sizes
-              .map(
-                (s) =>
-                  `<button type="button" class="size-btn" data-size="${s}">${s}</button>`
-              )
+              .map((s) => `<button type="button" class="size-btn" data-size="${s}">${s}</button>`)
               .join('')}
           </div>
-
-          <button type="button" class="btn btn--primary btn--block order-btn">
-            Order Now
-          </button>
+          <button type="button" class="btn btn--ghost btn--block add-cart-btn">Add to Cart</button>
+          <button type="button" class="btn btn--primary btn--block order-btn">Order Now</button>
         </article>
       `;
     })
@@ -193,6 +275,21 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
     });
   });
 
+  grid.querySelectorAll('.add-cart-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.product-card');
+      const idx = Number(card.dataset.productIndex);
+      const product = products[idx];
+      const activeSize = card.querySelector('.size-btn.active')?.dataset.size || 'M';
+      addToCart(product, activeSize, 1);
+      const prevText = btn.textContent;
+      btn.textContent = 'Added!';
+      setTimeout(() => {
+        btn.textContent = prevText;
+      }, 800);
+    });
+  });
+
   grid.querySelectorAll('.order-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const card = btn.closest('.product-card');
@@ -204,14 +301,195 @@ export function renderProducts(products = FALLBACK_PRODUCTS) {
   });
 }
 
+/* ------------------------------------------------------------
+   5b. CART MODAL & MULTI-ITEM CHECKOUT
+   ------------------------------------------------------------ */
+async function openCartModal() {
+  const overlay = ensureCheckoutModal();
+  const content = overlay.querySelector('#checkoutModalContent');
+  const cart = getCart();
+
+  if (cart.length === 0) {
+    content.innerHTML = `
+      <div class="modal__header">
+        <h2 class="modal__title">Your Cart</h2>
+        <button class="modal__close" id="closeCart" aria-label="Close">&times;</button>
+      </div>
+      <p style="color:var(--text-muted);">Your cart is currently empty. Click <strong>Add to Cart</strong> on any piece to start.</p>
+    `;
+    content.querySelector('#closeCart').addEventListener('click', closeCheckoutModal);
+    overlay.classList.add('open');
+    return;
+  }
+
+  const subtotal = cart.reduce(
+    (sum, item) => sum + Number(item.price) * (Number(item.quantity) || 1),
+    0
+  );
+
+  const itemsHtml = cart
+    .map(
+      (item, i) => `
+        <div class="cart-item">
+          <div class="cart-item__meta">
+            <h4>${escapeHtml(item.name)}</h4>
+            <p>Size ${escapeHtml(item.size)} · ${formatPeso(item.price)} each</p>
+          </div>
+          <div class="cart-item__controls">
+            <button type="button" class="cart-qty-btn" data-dec="${i}" aria-label="Decrease quantity">&minus;</button>
+            <span style="min-width:1.4rem;text-align:center;font-weight:600;">${item.quantity}</span>
+            <button type="button" class="cart-qty-btn" data-inc="${i}" aria-label="Increase quantity">+</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-rm="${i}">Remove</button>
+          </div>
+        </div>
+      `
+    )
+    .join('');
+
+  const user = await getCurrentUser();
+  const profile = user ? await getProfile(user.id) : null;
+
+  content.innerHTML = `
+    <div class="modal__header">
+      <h2 class="modal__title">Your Cart</h2>
+      <button class="modal__close" id="closeCart" aria-label="Close">&times;</button>
+    </div>
+    <div>${itemsHtml}</div>
+    <div class="cart-total-row">
+      <span>Subtotal</span>
+      <span>${formatPeso(subtotal)}</span>
+    </div>
+    <form id="cartCheckoutForm" style="margin-top:0.75rem;">
+      <div class="field">
+        <label for="cartDeliveryAddress">Delivery Address</label>
+        <textarea id="cartDeliveryAddress" rows="2" required>${escapeHtml(profile?.address || '')}</textarea>
+      </div>
+      <div class="field">
+        <label for="cartPaymentMethod">Payment Method</label>
+        <select id="cartPaymentMethod" required>
+          <option value="GCash">GCash</option>
+          <option value="Card">Credit / Debit Card</option>
+          <option value="Cash">Cash (COD / Pick-up)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn--primary btn--block">Checkout Cart</button>
+    </form>
+  `;
+
+  content.querySelector('#closeCart').addEventListener('click', closeCheckoutModal);
+
+  content.querySelectorAll('[data-dec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.dec);
+      const next = getCart();
+      if (next[i].quantity > 1) {
+        next[i].quantity -= 1;
+      } else {
+        next.splice(i, 1);
+      }
+      saveCart(next);
+      openCartModal();
+    });
+  });
+
+  content.querySelectorAll('[data-inc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.inc);
+      const next = getCart();
+      next[i].quantity = Math.min(10, (Number(next[i].quantity) || 1) + 1);
+      saveCart(next);
+      openCartModal();
+    });
+  });
+
+  content.querySelectorAll('[data-rm]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.rm);
+      const next = getCart();
+      next.splice(i, 1);
+      saveCart(next);
+      openCartModal();
+    });
+  });
+
+  content.querySelector('#cartCheckoutForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await submitCartOrder(profile);
+  });
+
+  overlay.classList.add('open');
+}
+
+async function submitCartOrder(profile) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    alert('Please sign up or log in to place your cart order.');
+    window.location.href = 'signup.html';
+    return;
+  }
+
+  const cart = getCart();
+  if (cart.length === 0) return;
+
+  const paymentMethod = document.getElementById('cartPaymentMethod').value;
+  const address = document.getElementById('cartDeliveryAddress').value.trim();
+
+  if (address && address !== profile?.address) {
+    await supabase.from('profiles').update({ address }).eq('id', currentUser.id);
+  }
+
+  const rows = cart.map((item) => ({
+    user_id: currentUser.id,
+    product_name: item.name,
+    size: item.size,
+    quantity: Number(item.quantity) || 1,
+    payment_method: paymentMethod,
+    status: 'Pending',
+  }));
+
+  const { error } = await supabase.from('orders').insert(rows);
+  if (error) {
+    alert('Sorry — there was a problem placing your order: ' + error.message);
+    return;
+  }
+
+  saveCart([]);
+  const total = rows.reduce((sum, r) => {
+    const match = cart.find((c) => c.name === r.product_name && c.size === r.size);
+    return sum + (Number(match?.price) || 0) * r.quantity;
+  }, 0);
+
+  const content = document.getElementById('checkoutModalContent');
+  content.innerHTML = `
+    <div class="modal__header">
+      <h2 class="modal__title">Order Confirmed</h2>
+      <button class="modal__close" id="closeConfirm" aria-label="Close">&times;</button>
+    </div>
+    <div class="confirmation">
+      <div class="confirmation__icon">✓</div>
+      <h3>Thank you for your order!</h3>
+      <p>We received ${rows.length} item line(s) and will process them shortly.</p>
+      <div class="confirmation__summary">
+        <div><span>Items</span><strong>${getCartCount(cart) || rows.reduce((s, x) => s + x.quantity, 0)} pcs</strong></div>
+        <div><span>Payment</span><strong>${escapeHtml(paymentMethod)}</strong></div>
+        <div><span>Total</span><strong>${formatPeso(total)}</strong></div>
+        <div><span>Deliver to</span><strong>${escapeHtml(address)}</strong></div>
+      </div>
+      <button class="btn btn--primary btn--block" id="doneBtn">Done</button>
+    </div>
+  `;
+  const close = () => closeCheckoutModal();
+  content.querySelector('#closeConfirm').addEventListener('click', close);
+  content.querySelector('#doneBtn').addEventListener('click', close);
+}
+
+/* ------------------------------------------------------------
+   6. ORDER CLICK HANDLER
+   ------------------------------------------------------------ */
 async function handleOrderClick(product, size) {
   const user = await getCurrentUser();
-
   if (!user) {
-    alert(
-      'An account is required to place orders.\n\n' +
-        'Please create an account or log in to continue.'
-    );
+    alert('An account is required to place orders.\n\nPlease create an account or log in to continue.');
     window.location.href = 'signup.html';
     return;
   }
@@ -220,6 +498,9 @@ async function handleOrderClick(product, size) {
   openCheckoutModal(product, size, profile);
 }
 
+/* ------------------------------------------------------------
+   7. CHECKOUT MODAL
+   ------------------------------------------------------------ */
 function ensureCheckoutModal() {
   let overlay = document.getElementById('checkoutModal');
   if (overlay) return overlay;
@@ -245,19 +526,13 @@ function closeCheckoutModal() {
 function openCheckoutModal(product, size, profile) {
   const overlay = ensureCheckoutModal();
   const content = overlay.querySelector('#checkoutModalContent');
-
-  const price = Number(product.price).toLocaleString('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-    minimumFractionDigits: 0,
-  });
+  const price = formatPeso(product.price);
 
   content.innerHTML = `
     <div class="modal__header">
       <h2 class="modal__title">Checkout</h2>
       <button class="modal__close" id="closeCheckout" aria-label="Close">&times;</button>
     </div>
-
     <div class="modal__item">
       <div class="modal__item-photo">${escapeHtml(product.photoLabel || '[Photo]')}</div>
       <div class="modal__item-info">
@@ -266,20 +541,15 @@ function openCheckoutModal(product, size, profile) {
         <p>${price} each</p>
       </div>
     </div>
-
     <form id="checkoutForm">
       <div class="field">
         <label for="quantity">Quantity</label>
         <input type="number" id="quantity" min="1" max="10" value="1" required />
       </div>
-
       <div class="field">
         <label for="deliveryAddress">Delivery Address</label>
-        <textarea id="deliveryAddress" rows="2" required>${escapeHtml(
-          profile?.address || ''
-        )}</textarea>
+        <textarea id="deliveryAddress" rows="2" required>${escapeHtml(profile?.address || '')}</textarea>
       </div>
-
       <div class="field">
         <label for="paymentMethod">Payment Method</label>
         <select id="paymentMethod" required>
@@ -288,10 +558,7 @@ function openCheckoutModal(product, size, profile) {
           <option value="Cash">Cash (COD / Pick-up)</option>
         </select>
       </div>
-
-      <button type="submit" class="btn btn--primary btn--block">
-        Place Order
-      </button>
+      <button type="submit" class="btn btn--primary btn--block">Place Order</button>
     </form>
   `;
 
@@ -304,6 +571,9 @@ function openCheckoutModal(product, size, profile) {
   overlay.classList.add('open');
 }
 
+/* ------------------------------------------------------------
+   8. SUBMIT ORDER TO SUPABASE
+   ------------------------------------------------------------ */
 async function submitOrder(product, size, profile) {
   const user = await getCurrentUser();
   if (!user) return;
@@ -313,10 +583,7 @@ async function submitOrder(product, size, profile) {
   const address = document.getElementById('deliveryAddress').value.trim();
 
   if (address && address !== profile?.address) {
-    await supabase
-      .from('profiles')
-      .update({ address })
-      .eq('id', user.id);
+    await supabase.from('profiles').update({ address }).eq('id', user.id);
   }
 
   const { error } = await supabase.from('orders').insert({
@@ -336,27 +603,23 @@ async function submitOrder(product, size, profile) {
   showOrderConfirmation(product, size, quantity, paymentMethod, address);
 }
 
+/* ------------------------------------------------------------
+   9. ORDER CONFIRMATION
+   ------------------------------------------------------------ */
 function showOrderConfirmation(product, size, quantity, paymentMethod, address) {
   const content = document.getElementById('checkoutModalContent');
-
   const unit = Number(product.price);
-  const total = (unit * quantity).toLocaleString('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-    minimumFractionDigits: 0,
-  });
+  const total = formatPeso(unit * quantity);
 
   content.innerHTML = `
     <div class="modal__header">
       <h2 class="modal__title">Order Confirmed</h2>
       <button class="modal__close" id="closeConfirm" aria-label="Close">&times;</button>
     </div>
-
     <div class="confirmation">
       <div class="confirmation__icon">✓</div>
       <h3>Thank you for your order!</h3>
       <p>We've received your order and will process it shortly.</p>
-
       <div class="confirmation__summary">
         <div><span>Item</span><strong>${escapeHtml(product.name)}</strong></div>
         <div><span>Size</span><strong>${escapeHtml(size)}</strong></div>
@@ -365,7 +628,6 @@ function showOrderConfirmation(product, size, quantity, paymentMethod, address) 
         <div><span>Total</span><strong>${total}</strong></div>
         <div><span>Deliver to</span><strong>${escapeHtml(address)}</strong></div>
       </div>
-
       <button class="btn btn--primary btn--block" id="doneBtn">Done</button>
     </div>
   `;
@@ -375,6 +637,9 @@ function showOrderConfirmation(product, size, quantity, paymentMethod, address) 
   content.querySelector('#doneBtn').addEventListener('click', close);
 }
 
+/* ------------------------------------------------------------
+   10. MY ORDERS MODAL
+   ------------------------------------------------------------ */
 async function openMyOrdersModal() {
   const user = await getCurrentUser();
   if (!user) return;
@@ -387,13 +652,10 @@ async function openMyOrdersModal() {
 
   const overlay = ensureCheckoutModal();
   const content = overlay.querySelector('#checkoutModalContent');
-
   let bodyHtml = '';
 
   if (error) {
-    bodyHtml = `<p style="color:#B91C1C">Could not load orders: ${escapeHtml(
-      error.message
-    )}</p>`;
+    bodyHtml = `<p style="color:#B91C1C">Could not load orders: ${escapeHtml(error.message)}</p>`;
   } else if (!orders || orders.length === 0) {
     bodyHtml = `<p style="color:var(--text-muted)">You haven't placed any orders yet.</p>`;
   } else {
@@ -404,13 +666,12 @@ async function openMyOrdersModal() {
           month: 'short',
           day: 'numeric',
         });
+
         return `
           <div class="modal__item" style="margin-bottom:0.75rem;">
             <div class="modal__item-info">
               <h4>${escapeHtml(o.product_name)}</h4>
-              <p>Size ${escapeHtml(o.size)} · Qty ${o.quantity} · ${escapeHtml(
-          o.payment_method
-        )}</p>
+              <p>Size ${escapeHtml(o.size)} · Qty ${o.quantity} · ${escapeHtml(o.payment_method)}</p>
               <p>Status: <strong>${escapeHtml(o.status)}</strong> · ${date}</p>
             </div>
           </div>
@@ -431,11 +692,41 @@ async function openMyOrdersModal() {
   overlay.classList.add('open');
 }
 
+/* ------------------------------------------------------------
+   11. BOOTSTRAP
+   ------------------------------------------------------------ */
 document.addEventListener('DOMContentLoaded', async () => {
+    let loadedProducts = FALLBACK_PRODUCTS;
   initThemeToggle();
   await renderNavbarAuth();
-
   if (document.getElementById('productGrid')) {
-    renderProducts(FALLBACK_PRODUCTS);
+    const products = await fetchProductsFromDb();
+    renderProducts(products);
+    const searchInput = document.getElementById('productSearch');
+const clearBtn = document.getElementById('clearSearchBtn');
+
+if (searchInput) {
+  const applyFilter = () => {
+    const query = searchInput.value.trim().toLowerCase();
+    clearBtn?.classList.toggle('hidden', !query);
+    if (!query) {
+      renderProducts(loadedProducts);
+      return;
+    }
+    const filtered = loadedProducts.filter(
+      (p) =>
+        String(p.name || '').toLowerCase().includes(query) ||
+        String(p.description || '').toLowerCase().includes(query)
+    );
+    renderProducts(filtered);
+  };
+
+  searchInput.addEventListener('input', applyFilter);
+  clearBtn?.addEventListener('click', () => {
+    searchInput.value = '';
+    applyFilter();
+    searchInput.focus();
+  });
+}
   }
 });
